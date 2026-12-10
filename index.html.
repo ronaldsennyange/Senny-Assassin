@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senny Assassin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
+h1{color:#35d5ff;margin:15px}
+#info{display:flex;justify-content:space-around;padding:12px;font-size:17px}
+canvas{background:#26364a;border:3px solid #35d5ff;border-radius:12px;width:95%;max-width:500px;touch-action:none}
+button{background:#087cf0;color:white;border:0;padding:13px 25px;border-radius:10px;font-size:17px;margin:12px}
+</style>
+</head>
+<body>
+<h1>⚔️ SENNY ASSASSIN</h1>
+<div id="info">
+<span>⭐ Score: <b id="score">0</b></span>
+<span>❤️ Lives: <b id="lives">3</b></span>
+</div>
+<canvas id="game" width="400" height="500"></canvas>
+<p>Tap anywhere to move. Get close to enemies to attack!</p>
+<button onclick="restart()">RESTART GAME</button>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let player,enemies,score,lives,over;
+const size=40;
+
+function restart(){
+ player={x:200,y:250,tx:200,ty:250};
+ enemies=[];
+ score=0;lives=3;over=false;
+ for(let i=0;i<5;i++) spawn();
+ update();
+}
+
+function spawn(){
+ enemies.push({
+ x:40+Math.random()*320,
+ y:40+Math.random()*420,
+ speed:0.7+Math.random()*0.5
+ });
+}
+
+function update(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent=lives;
+}
+
+c.addEventListener("pointerdown",e=>{
+ if(over)return;
+ const r=c.getBoundingClientRect();
+ player.tx=(e.clientX-r.left)*c.width/r.width;
+ player.ty=(e.clientY-r.top)*c.height/r.height;
+});
+
+function draw(){
+ ctx.clearRect(0,0,400,500);
+ ctx.strokeStyle="#34485e";
+ for(let x=0;x<400;x+=size){
+ for(let y=0;y<500;y+=size){
+ ctx.strokeRect(x,y,size,size);
+ }}
+ // Player
+ ctx.fillStyle="#35d5ff";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y,15,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="white";
+ ctx.fillText("YOU",player.x-12,player.y-22);
+
+ enemies.forEach(en=>{
+ ctx.fillStyle="#ff4545";
+ ctx.beginPath();
+ ctx.arc(en.x,en.y,14,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="white";
+ ctx.fillText("ENEMY",en.x-19,en.y-20);
+ });
+}
+
+function loop(){
+ if(!over){
+ let dx=player.tx-player.x;
+ let dy=player.ty-player.y;
+ let d=Math.hypot(dx,dy);
+ if(d>3){
+ player.x+=dx/d*2.8;
+ player.y+=dy/d*2.8;
+ }
+ enemies.forEach((en,i)=>{
+ let ex=player.x-en.x;
+ let ey=player.y-en.y;
+ let dist=Math.hypot(ex,ey);
+ if(dist<30){
+ enemies.splice(i,1);
+ score+=10;
+ update();
+ setTimeout(()=>{if(!over)spawn()},500);
+ }else{
+ en.x+=ex/dist*en.speed;
+ en.y+=ey/dist*en.speed;
+ }
+ if(dist<18){
+ lives--;
+ update();
+ en.x=Math.random()*350+20;
+ en.y=Math.random()*450+20;
+ if(lives<=0)over=true;
+ }
+ });
+ draw();
+ if(enemies.length===0){
+ for(let i=0;i<5;i++)spawn();
+ }
+ }else{
+ draw();
+ ctx.fillStyle="white";
+ ctx.font="bold 30px Arial";
+ ctx.fillText("GAME OVER",105,240);
+ ctx.font="18px Arial";
+ ctx.fillText("Score: "+score,155,275);
+ }
+ requestAnimationFrame(loop);
+}
+restart();
+loop();
+</script>
+</body>
+</html>
